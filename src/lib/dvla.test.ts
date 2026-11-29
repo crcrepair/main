@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMakeLookup } from "./dvla";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMakeLookup, isDvlaTestUrl } from "./dvla";
 
 const API_URL = "https://dvla.test/vehicles";
 
@@ -27,8 +27,28 @@ function setup(respond: () => Response | Promise<Response>, apiKey: string | und
   return { lookup, fetchFn, sleep, clock };
 }
 
+beforeEach(() => {
+  // Each lookup writes one line to the server log; keep test output quiet.
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("isDvlaTestUrl", () => {
+  it("recognises DVLA's test address", () => {
+    expect(
+      isDvlaTestUrl("https://uat.driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles"),
+    ).toBe(true);
+  });
+
+  it("treats the live address, and anything unreadable, as live", () => {
+    expect(
+      isDvlaTestUrl("https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles"),
+    ).toBe(false);
+    expect(isDvlaTestUrl("not a url")).toBe(false);
+  });
 });
 
 describe("lookupMake", () => {
@@ -98,14 +118,33 @@ describe("lookupMake", () => {
   });
 
   it("never writes the key or the registration to the log", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { lookup } = setup(() => jsonResponse(403, { Message: "denied" }));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
+    const answers = [jsonResponse(403, { Message: "denied" }), jsonResponse(200, { make: "BMW" })];
+    const { lookup } = setup(() => answers.shift()!);
+
+    await lookup("AB12CDE", "visitor");
+    await lookup("AB12CDE", "visitor");
+
+    const output = [...errors.mock.calls, ...info.mock.calls].flat().join(" ");
+    expect(output).toContain("refused the key");
+    expect(output).toContain("make found");
+    expect(output).not.toContain("test-key");
+    expect(output).not.toContain("AB12CDE");
+    expect(output).not.toContain("BMW");
+  });
+
+  it("says in the log which DVLA service answered", async () => {
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
+    const lookup = createMakeLookup({
+      apiUrl: "https://uat.driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles",
+      apiKey: "test-key",
+      fetchFn: async () => jsonResponse(404, {}),
+    });
 
     await lookup("AB12CDE", "visitor");
 
-    const output = logged.mock.calls.flat().join(" ");
-    expect(output).not.toContain("test-key");
-    expect(output).not.toContain("AB12CDE");
+    expect(info.mock.calls.flat().join(" ")).toContain("[dvla] test service: no vehicle");
   });
 
   it("asks DVLA once for a registration it has already found", async () => {

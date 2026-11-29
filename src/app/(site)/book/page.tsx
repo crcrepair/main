@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { changeRegistration } from "@/app/(site)/book/actions";
 import { RegForm } from "@/components/reg-form";
 import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
-import { lookupMake } from "@/lib/dvla";
+import { lookupMake, usesDvlaTestService } from "@/lib/dvla";
 import { formatRegistration, isValidRegistration } from "@/lib/registration";
 
 export const metadata: Metadata = {
@@ -19,10 +19,24 @@ export default function BookPage() {
         <h1 className="display book-title">Book online</h1>
         {/* The car depends on who is asking, so it is worked out for each request. */}
         <Suspense fallback={<p className="book-status">Finding your car</p>}>
+          <TestServiceNotice />
           <YourCar />
         </Suspense>
       </div>
     </div>
+  );
+}
+
+/** Shown only while the site is set up to use DVLA's test service. */
+async function TestServiceNotice() {
+  await connection();
+  if (!usesDvlaTestService()) return null;
+
+  return (
+    <p className="test-notice">
+      <strong>Test mode.</strong> This site is connected to DVLA&apos;s test service, which only knows
+      test plates such as AA19 AAA. Real plates need the live key.
+    </p>
   );
 }
 

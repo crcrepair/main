@@ -250,6 +250,19 @@ body {
     font-size: 1.125rem;
     color: var(--steel);
   }
+  .test-notice {
+    margin-top: 1.75rem;
+    max-width: 35rem;
+    padding: 0.75rem 1rem;
+    border: 1.5px dashed var(--plate);
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--steel);
+  }
+  .test-notice strong {
+    color: var(--plate);
+  }
   .car {
     margin-top: 2.25rem;
   }

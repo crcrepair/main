@@ -16,6 +16,15 @@ import { isValidRegistration } from "@/lib/registration";
 export const DVLA_LIVE_URL =
   "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles";
 
+/** DVLA's test service lives on a "uat." address and only knows test registrations. */
+export function isDvlaTestUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname.startsWith("uat.");
+  } catch {
+    return false;
+  }
+}
+
 export type MakeLookup =
   /** DVLA knows the vehicle. `make` is as DVLA holds it, for example "BMW". */
   | { status: "found"; make: string }
@@ -59,6 +68,9 @@ export function createMakeLookup(settings: Settings) {
     sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
   } = settings;
 
+  // Named in every log line, so the server log shows which DVLA service answered.
+  const service = isDvlaTestUrl(apiUrl) ? "test" : "live";
+
   const cache = new Map<string, { result: MakeLookup; expiresAt: number }>();
   const visitors = createRateLimiter({ limit: VISITOR_LIMIT, windowMs: VISITOR_WINDOW_MS, now });
   let nextFreeSlot = 0;
@@ -94,7 +106,7 @@ export function createMakeLookup(settings: Settings) {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
-      console.error("[dvla] lookup failed: no answer from DVLA");
+      console.error(`[dvla] no answer from the ${service} service`);
       return { status: "unavailable" };
     }
 
@@ -103,15 +115,31 @@ export function createMakeLookup(settings: Settings) {
       const make =
         typeof body === "object" && body !== null && "make" in body ? body.make : undefined;
       if (typeof make === "string" && make.trim() !== "") {
+        console.log(`[dvla] ${service} service: make found`);
         return { status: "found", make: make.trim() };
       }
+      console.log(`[dvla] ${service} service: vehicle has no make recorded`);
       return { status: "not_found" };
     }
-    if (response.status === 404) return { status: "not_found" };
-    if (response.status === 400) return { status: "invalid" };
+    if (response.status === 404) {
+      console.log(`[dvla] ${service} service: no vehicle with that registration (HTTP 404)`);
+      return { status: "not_found" };
+    }
+    if (response.status === 400) {
+      console.log(`[dvla] ${service} service: registration rejected as invalid (HTTP 400)`);
+      return { status: "invalid" };
+    }
 
-    // 401/403 mean the key is wrong for this service, 429 means throttled, 5xx means DVLA is down.
-    console.error(`[dvla] lookup failed: HTTP ${response.status}`);
+    if (response.status === 401 || response.status === 403) {
+      console.error(
+        `[dvla] ${service} service refused the key (HTTP ${response.status}). ` +
+          `Check that DVLA_API_KEY is the key for the ${service} service.`,
+      );
+    } else if (response.status === 429) {
+      console.error(`[dvla] ${service} service: too many requests (HTTP 429)`);
+    } else {
+      console.error(`[dvla] ${service} service error (HTTP ${response.status})`);
+    }
     return { status: "unavailable" };
   }
 
@@ -139,12 +167,21 @@ export function createMakeLookup(settings: Settings) {
   };
 }
 
+function configuredUrl(): string {
+  return process.env.DVLA_API_URL || DVLA_LIVE_URL;
+}
+
+/** True when the site is set up to use DVLA's test service instead of the live one. */
+export function usesDvlaTestService(): boolean {
+  return isDvlaTestUrl(configuredUrl());
+}
+
 let shared: ReturnType<typeof createMakeLookup> | undefined;
 
 /** The lookup used by the site, configured from the environment. */
 export function lookupMake(registration: string, visitorId: string): Promise<MakeLookup> {
   shared ??= createMakeLookup({
-    apiUrl: process.env.DVLA_API_URL || DVLA_LIVE_URL,
+    apiUrl: configuredUrl(),
     apiKey: process.env.DVLA_API_KEY,
   });
   return shared(registration, visitorId);

@@ -1,0 +1,114 @@
+import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { changeRegistration } from "@/app/(site)/book/actions";
+import { RegForm } from "@/components/reg-form";
+import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
+import { lookupMake } from "@/lib/dvla";
+import { formatRegistration, isValidRegistration } from "@/lib/registration";
+
+export const metadata: Metadata = {
+  title: "Book online",
+};
+
+export default function BookPage() {
+  return (
+    <div className="page-dark flex-1">
+      <div className="shell book-body">
+        <h1 className="display book-title">Book online</h1>
+        {/* The car depends on who is asking, so it is worked out for each request. */}
+        <Suspense fallback={<p className="book-status">Finding your car</p>}>
+          <YourCar />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+/** Step one of a booking: the registration, and the make DVLA holds for it. */
+async function YourCar() {
+  // Wait for a real visit. Without this, Next.js would also run the lookup
+  // when it prefetches this page in the background.
+  await connection();
+
+  const registration = (await cookies()).get(REGISTRATION_COOKIE)?.value;
+
+  if (!registration) {
+    return <RegForm />;
+  }
+
+  const shown = formatRegistration(registration);
+
+  if (!isValidRegistration(registration)) {
+    return (
+      <RegForm
+        defaultValue={shown}
+        error={`${shown} is not a UK registration. Enter it as it appears on the plate, for example AB12 CDE.`}
+      />
+    );
+  }
+
+  const result = await lookupMake(registration, await visitorId());
+
+  switch (result.status) {
+    case "found":
+      return (
+        <>
+          <div className="car">
+            <p className="car-label">Your car</p>
+            <div className="car-row">
+              <span className="plate plate-static">{shown}</span>
+              <span className="display car-make">{result.make}</span>
+            </div>
+            <form action={changeRegistration}>
+              <button type="submit" className="btn-outline car-change">
+                Change registration
+              </button>
+            </form>
+          </div>
+          <p className="book-next">
+            Wheel size, service and booking time come next. That part is still being built.
+          </p>
+        </>
+      );
+
+    case "not_found":
+      return (
+        <RegForm
+          defaultValue={shown}
+          error={`DVLA has no make listed for ${shown}. Check the registration and enter it again.`}
+        />
+      );
+
+    case "invalid":
+      return (
+        <RegForm
+          defaultValue={shown}
+          error={`${shown} is not a UK registration. Enter it as it appears on the plate, for example AB12 CDE.`}
+        />
+      );
+
+    case "too_many":
+      return (
+        <RegForm
+          defaultValue={shown}
+          error="Too many registrations have been checked from this connection. Wait ten minutes, then try again."
+        />
+      );
+
+    case "unavailable":
+      return (
+        <RegForm
+          defaultValue={shown}
+          error="The DVLA lookup is not answering, so we could not find the make of your car. Try again in a minute."
+        />
+      );
+  }
+}
+
+/** Best available identifier for the visitor: the address the request came from. */
+async function visitorId(): Promise<string> {
+  const forwardedFor = (await headers()).get("x-forwarded-for");
+  return forwardedFor?.split(",")[0]?.trim() || "unknown";
+}

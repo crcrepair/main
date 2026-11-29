@@ -1,18 +1,39 @@
-import Form from "next/form";
+import { useId } from "react";
+import { startBooking } from "@/app/(site)/book/actions";
+import { SubmitButton } from "@/components/submit-button";
+
+type RegFormProps = {
+  /** Text above the plate field. */
+  label?: string;
+  /** Registration to show in the field, for example one that needs correcting. */
+  defaultValue?: string;
+  /** What went wrong with the last registration, if anything. */
+  error?: string;
+};
 
 /**
  * First step of a booking: the customer's registration plate.
- * Submitting goes to /book?reg=..., where the rest of the booking happens.
+ * It is sent in the body of the request, not the page address.
  */
-export function RegForm() {
+export function RegForm({
+  label = "Start with your registration",
+  defaultValue,
+  error,
+}: RegFormProps) {
+  // Next.js keeps the previous page in the document, hidden, after a navigation,
+  // so two of these forms can exist at once. Generated ids keep each label,
+  // hint and error tied to its own field.
+  const id = useId();
+  const messageId = `${id}-message`;
+
   return (
-    <Form action="/book" className="reg-form">
-      <label htmlFor="reg" className="reg-label">
-        Start with your registration
+    <form action={startBooking} className="reg-form">
+      <label htmlFor={id} className="reg-label">
+        {label}
       </label>
       <div className="reg-row">
         <input
-          id="reg"
+          id={id}
           name="reg"
           type="text"
           required
@@ -20,20 +41,28 @@ export function RegForm() {
           pattern="[A-Za-z0-9 ]{2,8}"
           title="Enter a UK registration, for example AB12 CDE"
           placeholder="Enter reg"
+          defaultValue={defaultValue}
           autoComplete="off"
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          aria-describedby="reg-hint"
-          className="plate-input"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={messageId}
+          className="plate plate-input"
         />
-        <button type="submit" className="btn-solid">
+        <SubmitButton className="btn-solid" pendingLabel="Checking">
           Get my price
-        </button>
+        </SubmitButton>
       </div>
-      <p id="reg-hint" className="reg-hint">
-        We use it to find the make of your car.
-      </p>
-    </Form>
+      {error ? (
+        <p id={messageId} className="reg-error">
+          {error}
+        </p>
+      ) : (
+        <p id={messageId} className="reg-hint">
+          We use it to find the make of your car.
+        </p>
+      )}
+    </form>
   );
 }

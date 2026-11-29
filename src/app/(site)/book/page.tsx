@@ -86,7 +86,9 @@ async function YourCar() {
                 {result.fuelType && (
                   <div>
                     <dt>Fuel</dt>
-                    <dd>{result.fuelType}</dd>
+                    <dd>
+                      <FuelType value={result.fuelType} />
+                    </dd>
                   </div>
                 )}
               </dl>
@@ -135,6 +137,19 @@ async function YourCar() {
         />
       );
   }
+}
+
+/** The fuel type, with the word "hybrid" picked out in purple. */
+function FuelType({ value }: { value: string }) {
+  return value.split(/(hybrid)/i).map((part, index) =>
+    part.toLowerCase() === "hybrid" ? (
+      <span key={index} className="fuel-hybrid">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
 }
 
 /** Best available identifier for the visitor: the address the request came from. */

@@ -13,6 +13,7 @@
   --paper-line: #e1dfd7; /* hairlines on paper */
   --slate: #646a73; /* body text on paper */
   --plate: #ffd21f; /* number-plate yellow */
+  --hybrid: #b98cff; /* purple that marks a hybrid */
 }
 
 @theme inline {
@@ -294,6 +295,9 @@ body {
     font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.25;
+  }
+  .fuel-hybrid {
+    color: var(--hybrid);
   }
   .car-change {
     margin-top: 1.5rem;

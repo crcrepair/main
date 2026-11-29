@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMakeLookup, isDvlaTestUrl } from "./dvla";
+import { createVehicleLookup, isDvlaTestUrl } from "./dvla";
 
 const API_URL = "https://dvla.test/vehicles";
 
@@ -17,7 +17,7 @@ function setup(respond: () => Response | Promise<Response>, apiKey: string | und
   const sleep = vi.fn(async (ms: number) => {
     clock.time += ms;
   });
-  const lookup = createMakeLookup({
+  const lookup = createVehicleLookup({
     apiUrl: API_URL,
     apiKey,
     fetchFn,
@@ -51,13 +51,45 @@ describe("isDvlaTestUrl", () => {
   });
 });
 
-describe("lookupMake", () => {
-  it("returns only the make from DVLA's answer", async () => {
+describe("lookupVehicle", () => {
+  it("returns only the make, year and fuel type from DVLA's answer", async () => {
     const { lookup } = setup(() =>
-      jsonResponse(200, { registrationNumber: "AB12CDE", make: "BMW", colour: "BLUE" }),
+      jsonResponse(200, {
+        registrationNumber: "AB12CDE",
+        make: "BMW",
+        yearOfManufacture: 2015,
+        fuelType: "DIESEL",
+        colour: "BLUE",
+        taxStatus: "Taxed",
+        motStatus: "Valid",
+      }),
     );
 
-    expect(await lookup("AB12CDE", "visitor")).toEqual({ status: "found", make: "BMW" });
+    expect(await lookup("AB12CDE", "visitor")).toStrictEqual({
+      status: "found",
+      make: "BMW",
+      year: 2015,
+      fuelType: "Diesel",
+    });
+  });
+
+  it.each([
+    ["PETROL", "Petrol"],
+    ["HYBRID ELECTRIC", "Hybrid electric"],
+    ["ELECTRICITY", "Electric"],
+    ["GAS BI-FUEL", "Gas bi-fuel"],
+  ])("writes the fuel type %s as %s", async (fromDvla, shown) => {
+    const { lookup } = setup(() => jsonResponse(200, { make: "FORD", fuelType: fromDvla }));
+
+    expect(await lookup("AB12CDE", "visitor")).toMatchObject({ fuelType: shown });
+  });
+
+  it("leaves out a year or fuel type DVLA does not hold", async () => {
+    const { lookup } = setup(() =>
+      jsonResponse(200, { make: "FORD", yearOfManufacture: " ", fuelType: "" }),
+    );
+
+    expect(await lookup("AB12CDE", "visitor")).toStrictEqual({ status: "found", make: "FORD" });
   });
 
   it("sends the registration in the body with the key in the x-api-key header", async () => {
@@ -120,7 +152,10 @@ describe("lookupMake", () => {
   it("never writes the key or the registration to the log", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const info = vi.spyOn(console, "log").mockImplementation(() => {});
-    const answers = [jsonResponse(403, { Message: "denied" }), jsonResponse(200, { make: "BMW" })];
+    const answers = [
+      jsonResponse(403, { Message: "denied" }),
+      jsonResponse(200, { make: "BMW", yearOfManufacture: 2015, fuelType: "DIESEL" }),
+    ];
     const { lookup } = setup(() => answers.shift()!);
 
     await lookup("AB12CDE", "visitor");
@@ -128,15 +163,17 @@ describe("lookupMake", () => {
 
     const output = [...errors.mock.calls, ...info.mock.calls].flat().join(" ");
     expect(output).toContain("refused the key");
-    expect(output).toContain("make found");
+    expect(output).toContain("vehicle found");
     expect(output).not.toContain("test-key");
     expect(output).not.toContain("AB12CDE");
     expect(output).not.toContain("BMW");
+    expect(output).not.toContain("2015");
+    expect(output.toLowerCase()).not.toContain("diesel");
   });
 
   it("says in the log which DVLA service answered", async () => {
     const info = vi.spyOn(console, "log").mockImplementation(() => {});
-    const lookup = createMakeLookup({
+    const lookup = createVehicleLookup({
       apiUrl: "https://uat.driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles",
       apiKey: "test-key",
       fetchFn: async () => jsonResponse(404, {}),
@@ -178,7 +215,7 @@ describe("lookupMake", () => {
   it("gives up instead of queueing for more than three seconds", async () => {
     // A clock that never moves makes every call join the same queue.
     const fetchFn = vi.fn<typeof fetch>(async () => jsonResponse(200, { make: "FORD" }));
-    const lookup = createMakeLookup({
+    const lookup = createVehicleLookup({
       apiUrl: API_URL,
       apiKey: "test-key",
       fetchFn,

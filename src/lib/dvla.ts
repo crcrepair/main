@@ -4,9 +4,9 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { isValidRegistration } from "@/lib/registration";
 
 /**
- * Looks up the make of a vehicle from its registration, using DVLA's
- * Vehicle Enquiry Service. Only the make is read from DVLA's answer;
- * nothing else it returns is kept or passed on.
+ * Looks up a vehicle from its registration, using DVLA's Vehicle Enquiry
+ * Service. Only the make, year of manufacture and fuel type are read from
+ * DVLA's answer; nothing else it returns is kept or passed on.
  *
  * Configuration (environment variables, server side only):
  *   DVLA_API_KEY  the key issued by DVLA
@@ -25,9 +25,12 @@ export function isDvlaTestUrl(url: string): boolean {
   }
 }
 
-export type MakeLookup =
-  /** DVLA knows the vehicle. `make` is as DVLA holds it, for example "BMW". */
-  | { status: "found"; make: string }
+export type VehicleLookup =
+  /**
+   * DVLA knows the vehicle. `make` is as DVLA holds it, for example "BMW".
+   * `year` and `fuelType` are left out when DVLA does not hold them.
+   */
+  | { status: "found"; make: string; year?: number; fuelType?: string }
   /** DVLA has no vehicle, or no make, for this registration. */
   | { status: "not_found" }
   /** Not a registration DVLA accepts. */
@@ -59,7 +62,22 @@ const REQUEST_TIMEOUT_MS = 8000;
 const VISITOR_LIMIT = 30;
 const VISITOR_WINDOW_MS = 10 * 60 * 1000;
 
-export function createMakeLookup(settings: Settings) {
+/** DVLA writes fuel types in capitals ("PETROL", "HYBRID ELECTRIC"). This makes them readable. */
+function readableFuelType(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  const fuel = value.trim().toLowerCase();
+  if (fuel === "electricity") return "Electric";
+  return fuel.charAt(0).toUpperCase() + fuel.slice(1);
+}
+
+/** A four-digit year DVLA could plausibly hold, or nothing. */
+function plausibleYear(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1880 && value <= 2100
+    ? value
+    : undefined;
+}
+
+export function createVehicleLookup(settings: Settings) {
   const {
     apiUrl,
     apiKey,
@@ -71,11 +89,11 @@ export function createMakeLookup(settings: Settings) {
   // Named in every log line, so the server log shows which DVLA service answered.
   const service = isDvlaTestUrl(apiUrl) ? "test" : "live";
 
-  const cache = new Map<string, { result: MakeLookup; expiresAt: number }>();
+  const cache = new Map<string, { result: VehicleLookup; expiresAt: number }>();
   const visitors = createRateLimiter({ limit: VISITOR_LIMIT, windowMs: VISITOR_WINDOW_MS, now });
   let nextFreeSlot = 0;
 
-  function remember(registration: string, result: MakeLookup, ttlMs: number) {
+  function remember(registration: string, result: VehicleLookup, ttlMs: number) {
     if (cache.size >= MAX_CACHED) cache.clear();
     cache.set(registration, { result, expiresAt: now() + ttlMs });
   }
@@ -90,7 +108,7 @@ export function createMakeLookup(settings: Settings) {
     return true;
   }
 
-  async function askDvla(registration: string): Promise<MakeLookup> {
+  async function askDvla(registration: string): Promise<VehicleLookup> {
     let response: Response;
     try {
       response = await fetchFn(apiUrl, {
@@ -112,11 +130,21 @@ export function createMakeLookup(settings: Settings) {
 
     if (response.status === 200) {
       const body: unknown = await response.json().catch(() => null);
-      const make =
-        typeof body === "object" && body !== null && "make" in body ? body.make : undefined;
+      const vehicle = (typeof body === "object" && body !== null ? body : {}) as Record<
+        string,
+        unknown
+      >;
+      const make = vehicle.make;
       if (typeof make === "string" && make.trim() !== "") {
-        console.log(`[dvla] ${service} service: make found`);
-        return { status: "found", make: make.trim() };
+        console.log(`[dvla] ${service} service: vehicle found`);
+        const year = plausibleYear(vehicle.yearOfManufacture);
+        const fuelType = readableFuelType(vehicle.fuelType);
+        return {
+          status: "found",
+          make: make.trim(),
+          ...(year !== undefined && { year }),
+          ...(fuelType !== undefined && { fuelType }),
+        };
       }
       console.log(`[dvla] ${service} service: vehicle has no make recorded`);
       return { status: "not_found" };
@@ -147,7 +175,10 @@ export function createMakeLookup(settings: Settings) {
    * @param registration upper case, no spaces
    * @param visitorId    identifies the visitor for rate limiting, usually their IP address
    */
-  return async function lookupMake(registration: string, visitorId: string): Promise<MakeLookup> {
+  return async function lookupVehicle(
+    registration: string,
+    visitorId: string,
+  ): Promise<VehicleLookup> {
     if (!isValidRegistration(registration)) return { status: "invalid" };
 
     const cached = cache.get(registration);
@@ -179,18 +210,18 @@ export function usesDvlaTestService(): boolean {
 }
 
 let shared:
-  | { lookup: ReturnType<typeof createMakeLookup>; apiUrl: string; apiKey: string | undefined }
+  | { lookup: ReturnType<typeof createVehicleLookup>; apiUrl: string; apiKey: string | undefined }
   | undefined;
 
 /** The lookup used by the site, configured from the environment. */
-export function lookupMake(registration: string, visitorId: string): Promise<MakeLookup> {
+export function lookupVehicle(registration: string, visitorId: string): Promise<VehicleLookup> {
   const apiUrl = configuredUrl();
   const apiKey = process.env.DVLA_API_KEY?.trim();
 
   // Rebuilt when the settings change while the server is running, which Next.js
   // allows in development, so an edited key takes effect without a restart.
   if (!shared || shared.apiUrl !== apiUrl || shared.apiKey !== apiKey) {
-    shared = { lookup: createMakeLookup({ apiUrl, apiKey }), apiUrl, apiKey };
+    shared = { lookup: createVehicleLookup({ apiUrl, apiKey }), apiUrl, apiKey };
   }
   return shared.lookup(registration, visitorId);
 }

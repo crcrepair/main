@@ -5,7 +5,7 @@ One Next.js application that will hold the public website, the back office and t
 ## What is built so far
 
 - Home page header and hero, with the registration form that starts a booking
-- Registration lookup: the booking page at `/book` shows the make of the car, fetched from DVLA
+- Registration lookup: the booking page at `/book` shows the make, year and fuel type of the car, fetched from DVLA
 - The remaining booking steps (wheel size, service, additions, date, price) are still to come
 
 ## Run it locally
@@ -28,7 +28,7 @@ npm test
 
 ## DVLA registration lookup
 
-The site asks DVLA's Vehicle Enquiry Service for the make of a car. The call is made by the server, so the key is never sent to the browser, and only the make is read from DVLA's answer.
+The site asks DVLA's Vehicle Enquiry Service about a car. The call is made by the server, so the key is never sent to the browser, and only the make, year of manufacture and fuel type are read from DVLA's answer.
 
 Copy `.env.example` to `.env.local` and fill in:
 

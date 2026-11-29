@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { changeRegistration } from "@/app/(site)/book/actions";
 import { RegForm } from "@/components/reg-form";
 import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
-import { lookupMake, usesDvlaTestService } from "@/lib/dvla";
+import { lookupVehicle, usesDvlaTestService } from "@/lib/dvla";
 import { formatRegistration, isValidRegistration } from "@/lib/registration";
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ async function TestServiceNotice() {
   );
 }
 
-/** Step one of a booking: the registration, and the make DVLA holds for it. */
+/** Step one of a booking: the registration, and what DVLA holds for it. */
 async function YourCar() {
   // Wait for a real visit. Without this, Next.js would also run the lookup
   // when it prefetches this page in the background.
@@ -63,7 +63,7 @@ async function YourCar() {
     );
   }
 
-  const result = await lookupMake(registration, await visitorId());
+  const result = await lookupVehicle(registration, await visitorId());
 
   switch (result.status) {
     case "found":
@@ -75,6 +75,22 @@ async function YourCar() {
               <span className="plate plate-static">{shown}</span>
               <span className="display car-make">{result.make}</span>
             </div>
+            {(result.year || result.fuelType) && (
+              <dl className="car-facts">
+                {result.year && (
+                  <div>
+                    <dt>Year</dt>
+                    <dd>{result.year}</dd>
+                  </div>
+                )}
+                {result.fuelType && (
+                  <div>
+                    <dt>Fuel</dt>
+                    <dd>{result.fuelType}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
             <form action={changeRegistration}>
               <button type="submit" className="btn-outline car-change">
                 Change registration

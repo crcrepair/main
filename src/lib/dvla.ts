@@ -168,7 +168,9 @@ export function createMakeLookup(settings: Settings) {
 }
 
 function configuredUrl(): string {
-  return process.env.DVLA_API_URL || DVLA_LIVE_URL;
+  // Empty means live. Stray spaces or a trailing slash are forgiven.
+  const address = (process.env.DVLA_API_URL ?? "").trim().replace(/\/+$/, "");
+  return address || DVLA_LIVE_URL;
 }
 
 /** True when the site is set up to use DVLA's test service instead of the live one. */
@@ -176,13 +178,19 @@ export function usesDvlaTestService(): boolean {
   return isDvlaTestUrl(configuredUrl());
 }
 
-let shared: ReturnType<typeof createMakeLookup> | undefined;
+let shared:
+  | { lookup: ReturnType<typeof createMakeLookup>; apiUrl: string; apiKey: string | undefined }
+  | undefined;
 
 /** The lookup used by the site, configured from the environment. */
 export function lookupMake(registration: string, visitorId: string): Promise<MakeLookup> {
-  shared ??= createMakeLookup({
-    apiUrl: configuredUrl(),
-    apiKey: process.env.DVLA_API_KEY,
-  });
-  return shared(registration, visitorId);
+  const apiUrl = configuredUrl();
+  const apiKey = process.env.DVLA_API_KEY?.trim();
+
+  // Rebuilt when the settings change while the server is running, which Next.js
+  // allows in development, so an edited key takes effect without a restart.
+  if (!shared || shared.apiUrl !== apiUrl || shared.apiKey !== apiKey) {
+    shared = { lookup: createMakeLookup({ apiUrl, apiKey }), apiUrl, apiKey };
+  }
+  return shared.lookup(registration, visitorId);
 }

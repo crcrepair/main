@@ -39,6 +39,12 @@ The test service only knows DVLA's own test registrations: `AA19AAA` (found), `E
 
 `.env.local` is ignored by git. Never commit a key.
 
+If the lookup does not return a make, this checks the settings file, asks DVLA directly and says what to change:
+
+```bash
+npm run check-dvla
+```
+
 ## Where things are
 
 - `src/app` holds the pages and the global styles (`globals.css` has the colour tokens)

@@ -1,6 +1,6 @@
 /**
  * Helpers for UK vehicle registrations ("number plates").
- * A stored registration is always upper case with no spaces, as DVLA expects.
+ * A stored registration is always upper case with no spaces, as the vehicle lookup expects.
  */
 
 /** Real registrations are at most 7 characters; keep one spare so typos stay visible. */

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "check-dvla": "node scripts/check-dvla.mjs"
+    "check-lookup": "node scripts/check-lookup.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

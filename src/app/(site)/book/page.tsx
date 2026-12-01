@@ -5,8 +5,8 @@ import { Suspense } from "react";
 import { changeRegistration } from "@/app/(site)/book/actions";
 import { RegForm } from "@/components/reg-form";
 import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
-import { lookupVehicle, usesDvlaTestService } from "@/lib/dvla";
 import { formatRegistration, isValidRegistration } from "@/lib/registration";
+import { lookupVehicle } from "@/lib/vehicle-lookup";
 
 export const metadata: Metadata = {
   title: "Book online",
@@ -19,7 +19,6 @@ export default function BookPage() {
         <h1 className="display book-title">Book online</h1>
         {/* The car depends on who is asking, so it is worked out for each request. */}
         <Suspense fallback={<p className="book-status">Finding your car</p>}>
-          <TestServiceNotice />
           <YourCar />
         </Suspense>
       </div>
@@ -27,20 +26,7 @@ export default function BookPage() {
   );
 }
 
-/** Shown only while the site is set up to use DVLA's test service. */
-async function TestServiceNotice() {
-  await connection();
-  if (!usesDvlaTestService()) return null;
-
-  return (
-    <p className="test-notice">
-      <strong>Test mode.</strong> This site is connected to DVLA&apos;s test service, which only knows
-      test plates such as AA19 AAA. Real plates need the live key.
-    </p>
-  );
-}
-
-/** Step one of a booking: the registration, and what DVLA holds for it. */
+/** Step one of a booking: the registration, and the make, model and year DVSA holds for it. */
 async function YourCar() {
   // Wait for a real visit. Without this, Next.js would also run the lookup
   // when it prefetches this page in the background.
@@ -53,14 +39,10 @@ async function YourCar() {
   }
 
   const shown = formatRegistration(registration);
+  const notARegistration = `${shown} is not a UK registration. Enter it as it appears on the plate, for example AB12 CDE.`;
 
   if (!isValidRegistration(registration)) {
-    return (
-      <RegForm
-        defaultValue={shown}
-        error={`${shown} is not a UK registration. Enter it as it appears on the plate, for example AB12 CDE.`}
-      />
-    );
+    return <RegForm defaultValue={shown} error={notARegistration} />;
   }
 
   const result = await lookupVehicle(registration, await visitorId());
@@ -75,20 +57,18 @@ async function YourCar() {
               <span className="plate plate-static">{shown}</span>
               <span className="display car-make">{result.make}</span>
             </div>
-            {(result.year || result.fuelType) && (
+            {(result.model || result.year) && (
               <dl className="car-facts">
+                {result.model && (
+                  <div>
+                    <dt>Model</dt>
+                    <dd>{result.model}</dd>
+                  </div>
+                )}
                 {result.year && (
                   <div>
                     <dt>Year</dt>
                     <dd>{result.year}</dd>
-                  </div>
-                )}
-                {result.fuelType && (
-                  <div>
-                    <dt>Fuel</dt>
-                    <dd>
-                      <FuelType value={result.fuelType} />
-                    </dd>
                   </div>
                 )}
               </dl>
@@ -109,17 +89,12 @@ async function YourCar() {
       return (
         <RegForm
           defaultValue={shown}
-          error={`DVLA has no make listed for ${shown}. Check the registration and enter it again.`}
+          error={`We could not find a vehicle with the registration ${shown}. Check it and enter it again.`}
         />
       );
 
     case "invalid":
-      return (
-        <RegForm
-          defaultValue={shown}
-          error={`${shown} is not a UK registration. Enter it as it appears on the plate, for example AB12 CDE.`}
-        />
-      );
+      return <RegForm defaultValue={shown} error={notARegistration} />;
 
     case "too_many":
       return (
@@ -133,23 +108,10 @@ async function YourCar() {
       return (
         <RegForm
           defaultValue={shown}
-          error="The DVLA lookup is not answering, so we could not find the make of your car. Try again in a minute."
+          error="The vehicle lookup is not answering, so we could not find your car. Try again in a minute."
         />
       );
   }
-}
-
-/** The fuel type, with the word "hybrid" picked out in purple. */
-function FuelType({ value }: { value: string }) {
-  return value.split(/(hybrid)/i).map((part, index) =>
-    part.toLowerCase() === "hybrid" ? (
-      <span key={index} className="fuel-hybrid">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
 }
 
 /** Best available identifier for the visitor: the address the request came from. */

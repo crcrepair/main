@@ -60,7 +60,7 @@ export function RegForm({
         </p>
       ) : (
         <p id={messageId} className="reg-hint">
-          We use it to find the make of your car.
+          We use it to find the make and model of your car.
         </p>
       )}
     </form>

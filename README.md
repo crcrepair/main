@@ -5,7 +5,7 @@ One Next.js application that will hold the public website, the back office and t
 ## What is built so far
 
 - Home page header and hero, with the registration form that starts a booking
-- Registration lookup: the booking page at `/book` shows the make, model and year of the car, fetched from DVSA
+- Registration lookup: the booking page at `/book` shows the make, model, year, colour and MOT expiry date of the car, fetched from DVSA
 - The remaining booking steps (wheel size, service, additions, date, price) are still to come
 
 ## Run it locally
@@ -28,7 +28,7 @@ npm test
 
 ## Vehicle lookup
 
-The site asks DVSA's MOT history API for a car's make, model and year. The call is made by the server, so the credentials are never sent to the browser, and nothing else from DVSA's answer is kept.
+The site asks DVSA's MOT history API for a car's make, model, year, colour and MOT expiry date. The call is made by the server, so the credentials are never sent to the browser, and nothing else from DVSA's answer is kept.
 
 Copy `.env.example` to `.env.local` and fill in the five values DVSA sends when you register:
 

@@ -186,7 +186,10 @@ if (lookup.status === 200) {
   const year = /^\d{4}/.exec(
     String(lookup.body.manufactureDate ?? lookup.body.manufactureYear ?? lookup.body.registrationDate ?? ""),
   )?.[0];
+  const expiries = (lookup.body.motTests ?? []).map((test) => test?.expiryDate).filter(Boolean).sort();
+  const mot = expiries.at(-1) ?? (lookup.body.motTestDueDate ? `first due ${lookup.body.motTestDueDate}` : "none");
   say(`  found: ${lookup.body.make ?? "?"} ${lookup.body.model ?? ""}${year ? ", " + year : ""}`);
+  say(`         colour: ${lookup.body.primaryColour ?? "not held"}, MOT expiry: ${mot}`);
   finish([
     "The settings are correct and DVSA knows this vehicle.",
     "If the site is running, stop it with Ctrl+C and start it again:  npm run dev",

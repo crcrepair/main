@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { changeRegistration } from "@/app/(site)/book/actions";
 import { RegForm } from "@/components/reg-form";
 import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
+import { type Fact, dateInUk, motFact } from "@/lib/mot-fact";
 import { formatRegistration, isValidRegistration } from "@/lib/registration";
 import { lookupVehicle } from "@/lib/vehicle-lookup";
 
@@ -26,7 +27,7 @@ export default function BookPage() {
   );
 }
 
-/** Step one of a booking: the registration, and the make, model and year DVSA holds for it. */
+/** Step one of a booking: the registration, and what DVSA holds for that vehicle. */
 async function YourCar() {
   // Wait for a real visit. Without this, Next.js would also run the lookup
   // when it prefetches this page in the background.
@@ -57,22 +58,14 @@ async function YourCar() {
               <span className="plate plate-static">{shown}</span>
               <span className="display car-make">{result.make}</span>
             </div>
-            {(result.model || result.year) && (
-              <dl className="car-facts">
-                {result.model && (
-                  <div>
-                    <dt>Model</dt>
-                    <dd>{result.model}</dd>
-                  </div>
-                )}
-                {result.year && (
-                  <div>
-                    <dt>Year</dt>
-                    <dd>{result.year}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
+            <CarFacts
+              facts={[
+                ["Model", result.model],
+                ["Year", result.year],
+                ["Colour", result.colour],
+                motFact(result.motExpiryDate, result.firstMotDueDate, dateInUk(new Date())),
+              ]}
+            />
             <form action={changeRegistration}>
               <button type="submit" className="btn-outline car-change">
                 Change registration
@@ -112,6 +105,23 @@ async function YourCar() {
         />
       );
   }
+}
+
+/** The details under the plate. Anything DVSA does not hold is left out. */
+function CarFacts({ facts }: { facts: Fact[] }) {
+  const known = facts.filter(([, value]) => value !== undefined && value !== "");
+  if (known.length === 0) return null;
+
+  return (
+    <dl className="car-facts">
+      {known.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** Best available identifier for the visitor: the address the request came from. */

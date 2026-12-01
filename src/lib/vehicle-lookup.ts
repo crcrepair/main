@@ -5,8 +5,9 @@ import { isValidRegistration } from "@/lib/registration";
 
 /**
  * Looks up a vehicle from its registration, using DVSA's MOT history API.
- * Only the make, model and year are read from DVSA's answer; nothing else
- * it returns (MOT tests, colour, recalls and so on) is kept or passed on.
+ * Only the make, model, year, colour and MOT expiry date are read from DVSA's
+ * answer; nothing else it returns (test results, mileage, defects, recalls and
+ * so on) is kept or passed on.
  *
  * Signing in takes two steps: the client ID and secret are exchanged for a
  * short-lived access token, then each lookup sends that token and the API key.
@@ -25,9 +26,20 @@ export const MOT_DEFAULT_SCOPE = "https://tapi.dvsa.gov.uk/.default";
 export type VehicleLookup =
   /**
    * DVSA knows the vehicle. `make` and `model` are as DVSA holds them.
-   * `model` and `year` are left out when DVSA does not hold them.
+   * Everything except `make` is left out when DVSA does not hold it.
+   * Dates are written YYYY-MM-DD.
    */
-  | { status: "found"; make: string; model?: string; year?: number }
+  | {
+      status: "found";
+      make: string;
+      model?: string;
+      year?: number;
+      colour?: string;
+      /** The day the current MOT runs out, which may already have passed. */
+      motExpiryDate?: string;
+      /** For a vehicle too new to have been tested: the day its first MOT is due. */
+      firstMotDueDate?: string;
+    }
   /** DVSA has no vehicle, or no make, for this registration. */
   | { status: "not_found" }
   /** Not a registration DVSA accepts. */
@@ -88,6 +100,27 @@ function yearFrom(...values: unknown[]): number | undefined {
     if (year >= 1880 && year <= 2100) return year;
   }
   return undefined;
+}
+
+/** A date DVSA wrote as YYYY-MM-DD, or nothing. */
+function isoDate(value: unknown): string | undefined {
+  const date = text(value)?.slice(0, 10);
+  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
+}
+
+/** DVSA writes colours as "Black" or "BLACK"; this settles on the first. */
+function readableColour(value: unknown): string | undefined {
+  const colour = text(value)?.toLowerCase();
+  return colour ? colour.charAt(0).toUpperCase() + colour.slice(1) : undefined;
+}
+
+/** The latest expiry date among the MOT tests. Failed tests carry none. */
+function latestMotExpiry(tests: unknown): string | undefined {
+  if (!Array.isArray(tests)) return undefined;
+  const dates = tests
+    .map((test) => isoDate((test as Record<string, unknown> | null)?.expiryDate))
+    .filter((date) => date !== undefined);
+  return dates.sort().at(-1);
 }
 
 export function createVehicleLookup(settings: Settings) {
@@ -217,11 +250,17 @@ export function createVehicleLookup(settings: Settings) {
         body?.registrationDate,
         body?.firstUsedDate,
       );
+      const colour = readableColour(body?.primaryColour);
+      const motExpiryDate = latestMotExpiry(body?.motTests);
+      const firstMotDueDate = motExpiryDate ? undefined : isoDate(body?.motTestDueDate);
       return {
         status: "found",
         make,
         ...(model !== undefined && { model }),
         ...(year !== undefined && { year }),
+        ...(colour !== undefined && { colour }),
+        ...(motExpiryDate !== undefined && { motExpiryDate }),
+        ...(firstMotDueDate !== undefined && { firstMotDueDate }),
       };
     }
     if (response.status === 404) {

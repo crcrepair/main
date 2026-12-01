@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 describe("what is read from DVSA's answer", () => {
-  it("returns only the make, model and year of a vehicle with MOT tests", async () => {
+  it("returns only the make, model, year, colour and MOT expiry of a vehicle with MOT tests", async () => {
     const { lookup } = setup(() =>
       jsonResponse(200, {
         registration: "AB12CDE",
@@ -70,7 +70,16 @@ describe("what is read from DVSA's answer", () => {
         manufactureDate: "2013-12-31",
         engineSize: "1997",
         hasOutstandingRecall: "No",
-        motTests: [{ testResult: "PASSED", odometerValue: "61234" }],
+        motTests: [
+          {
+            completedDate: "2026-06-18T15:21:00.000Z",
+            testResult: "PASSED",
+            expiryDate: "2027-06-17",
+            odometerValue: "61234",
+            motTestNumber: "123456789012",
+            defects: [{ text: "Nearside front tyre worn close to legal limit", type: "ADVISORY" }],
+          },
+        ],
       }),
     );
 
@@ -79,15 +88,52 @@ describe("what is read from DVSA's answer", () => {
       make: "BMW",
       model: "320",
       year: 2013,
+      colour: "Blue",
+      motExpiryDate: "2027-06-17",
     });
   });
 
-  it("reads the year of a newly registered vehicle from manufactureYear", async () => {
+  it("takes the MOT expiry from the latest pass, whatever order the tests come in", async () => {
+    const { lookup } = setup(() =>
+      jsonResponse(200, {
+        make: "FORD",
+        motTests: [
+          { completedDate: "2024-05-02T09:00:00.000Z", testResult: "PASSED", expiryDate: "2025-05-01" },
+          { completedDate: "2026-05-20T09:00:00.000Z", testResult: "FAILED", expiryDate: null },
+          { completedDate: "2026-05-21T09:00:00.000Z", testResult: "PASSED", expiryDate: "2027-05-20" },
+          { completedDate: "2025-04-28T09:00:00.000Z", testResult: "PASSED", expiryDate: "2026-05-01" },
+        ],
+      }),
+    );
+
+    expect(await lookup("AB12CDE", "visitor")).toMatchObject({ motExpiryDate: "2027-05-20" });
+  });
+
+  it("leaves the MOT expiry out when the vehicle has never passed a test", async () => {
+    const { lookup } = setup(() =>
+      jsonResponse(200, { make: "FORD", motTests: [{ testResult: "FAILED", expiryDate: null }] }),
+    );
+
+    expect(await lookup("AB12CDE", "visitor")).toStrictEqual({ status: "found", make: "FORD" });
+  });
+
+  it.each([
+    ["Black", "Black"],
+    ["SILVER", "Silver"],
+    ["  multi-colour ", "Multi-colour"],
+  ])("writes the colour %s as %s", async (fromDvsa, shown) => {
+    const { lookup } = setup(() => jsonResponse(200, { make: "FORD", primaryColour: fromDvsa }));
+
+    expect(await lookup("AB12CDE", "visitor")).toMatchObject({ colour: shown });
+  });
+
+  it("reads a newly registered vehicle, with the date its first MOT is due", async () => {
     const { lookup } = setup(() =>
       jsonResponse(200, {
         make: "FORD",
         model: "PUMA",
         manufactureYear: "2025",
+        primaryColour: "Grey",
         registrationDate: "2026-01-15",
         motTestDueDate: "2029-01-14",
       }),
@@ -98,6 +144,8 @@ describe("what is read from DVSA's answer", () => {
       make: "FORD",
       model: "PUMA",
       year: 2025,
+      colour: "Grey",
+      firstMotDueDate: "2029-01-14",
     });
   });
 
@@ -109,9 +157,17 @@ describe("what is read from DVSA's answer", () => {
     expect(await firstUsed.lookup("AB12CDE", "visitor")).toMatchObject({ year: 2018 });
   });
 
-  it("leaves out a model or year DVSA does not hold", async () => {
+  it("leaves out anything DVSA does not hold", async () => {
     const { lookup } = setup(() =>
-      jsonResponse(200, { make: "FORD", model: null, manufactureDate: null, registrationDate: " " }),
+      jsonResponse(200, {
+        make: "FORD",
+        model: null,
+        manufactureDate: null,
+        registrationDate: " ",
+        primaryColour: "",
+        motTests: [],
+        motTestDueDate: "not a date",
+      }),
     );
 
     expect(await lookup("AB12CDE", "visitor")).toStrictEqual({ status: "found", make: "FORD" });
@@ -256,7 +312,13 @@ describe("answers other than a vehicle", () => {
     const info = vi.spyOn(console, "log").mockImplementation(() => {});
     const answers = [
       jsonResponse(403, { errorCode: "MOTH-FB-03", errorMessage: "key api-key not recognised for AB12CDE" }),
-      jsonResponse(200, { make: "BMW", model: "320", manufactureDate: "2013-12-31" }),
+      jsonResponse(200, {
+        make: "BMW",
+        model: "320",
+        manufactureDate: "2013-12-31",
+        primaryColour: "Black",
+        motTests: [{ testResult: "PASSED", expiryDate: "2027-06-17" }],
+      }),
     ];
     const { lookup } = setup(() => answers.shift()!);
 
@@ -265,7 +327,8 @@ describe("answers other than a vehicle", () => {
 
     const output = [...errors.mock.calls, ...info.mock.calls].flat().join(" ");
     expect(output).toContain("vehicle found");
-    for (const secret of ["client-id", "client-secret", "api-key", "token-1", "AB12CDE", "BMW", "320", "2013"]) {
+    const hidden = ["client-id", "client-secret", "api-key", "token-1", "AB12CDE", "BMW", "320", "2013", "Black", "2027"];
+    for (const secret of hidden) {
       expect(output).not.toContain(secret);
     }
   });

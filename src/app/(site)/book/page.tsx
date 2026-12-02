@@ -3,9 +3,11 @@ import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { changeRegistration } from "@/app/(site)/book/actions";
+import { BookingForm } from "@/components/booking-form";
 import { RegForm } from "@/components/reg-form";
 import { REGISTRATION_COOKIE } from "@/lib/booking-cookie";
-import { type Fact, dateInUk, motFact } from "@/lib/mot-fact";
+import { sampleDays } from "@/lib/booking-slots";
+import { dateInUk, motFact } from "@/lib/mot-fact";
 import { formatRegistration, isValidRegistration } from "@/lib/registration";
 import { lookupVehicle } from "@/lib/vehicle-lookup";
 
@@ -27,7 +29,10 @@ export default function BookPage() {
   );
 }
 
-/** Step one of a booking: the registration, and what DVSA holds for that vehicle. */
+/**
+ * The booking itself. It starts with the registration; once DVSA has found the
+ * car, the rest of the form appears with the car filled in.
+ */
 async function YourCar() {
   // Wait for a real visit. Without this, Next.js would also run the lookup
   // when it prefetches this page in the background.
@@ -49,34 +54,40 @@ async function YourCar() {
   const result = await lookupVehicle(registration, await visitorId());
 
   switch (result.status) {
-    case "found":
-      return (
-        <>
-          <div className="car">
-            <p className="car-label">Your car</p>
-            <div className="car-row">
-              <span className="plate plate-static">{shown}</span>
-              <span className="display car-make">{result.make}</span>
-            </div>
-            <CarFacts
-              facts={[
-                ["Model", result.model],
-                ["Year", result.year],
-                ["Colour", result.colour],
-                motFact(result.motExpiryDate, result.firstMotDueDate, dateInUk(new Date())),
-              ]}
-            />
-            <form action={changeRegistration}>
-              <button type="submit" className="btn-outline car-change">
-                Change registration
-              </button>
-            </form>
-          </div>
-          <p className="book-next">
-            Wheel size, service and booking time come next. That part is still being built.
-          </p>
-        </>
+    case "found": {
+      const today = dateInUk(new Date());
+      const [motLabel, motDate] = motFact(result.motExpiryDate, result.firstMotDueDate, today);
+      const details = [result.year, result.colour, motDate && `${motLabel} ${motDate}`].filter(
+        Boolean,
       );
+
+      return (
+        <BookingForm
+          car={{ registration: shown, make: result.make, model: result.model }}
+          days={sampleDays(today)}
+        >
+          <div className="bk-field">
+            <p className="bk-label">Registration</p>
+            <div className="bk-reg">
+              <span className="plate plate-static bk-plate">{shown}</span>
+              <span className="bk-found">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4.5 12.5l5 5L19.5 7" />
+                </svg>
+                {result.make}
+                {result.model ? ` ${result.model}` : ""} found
+              </span>
+              <form action={changeRegistration}>
+                <button type="submit" className="bk-change">
+                  Change
+                </button>
+              </form>
+            </div>
+            {details.length > 0 && <p className="bk-details">{details.join(", ")}</p>}
+          </div>
+        </BookingForm>
+      );
+    }
 
     case "not_found":
       return (
@@ -105,23 +116,6 @@ async function YourCar() {
         />
       );
   }
-}
-
-/** The details under the plate. Anything DVSA does not hold is left out. */
-function CarFacts({ facts }: { facts: Fact[] }) {
-  const known = facts.filter(([, value]) => value !== undefined && value !== "");
-  if (known.length === 0) return null;
-
-  return (
-    <dl className="car-facts">
-      {known.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 /** Best available identifier for the visitor: the address the request came from. */

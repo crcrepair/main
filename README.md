@@ -6,7 +6,8 @@ One Next.js application that will hold the public website, the back office and t
 
 - Home page header and hero, with the registration form that starts a booking
 - Registration lookup: the booking page at `/book` shows the make, model, year, colour and MOT expiry date of the car, fetched from DVSA
-- The remaining booking steps (wheel size, service, additions, date, price) are still to come
+- Booking form: wheel size, service, number of wheels, additions, date and time, with the price worked out as the customer chooses
+- The form's options, prices and booking times are samples, and pressing Book does not save anything yet
 
 ## Run it locally
 
@@ -59,5 +60,6 @@ npm run check-lookup -- AB12CDE
 - `src/components` holds the page sections
 - `src/lib/site.ts` holds the business name and the header links
 - `src/lib/vehicle-lookup.ts` holds the DVSA lookup
+- `src/lib/pricing.ts` holds the sample options and prices, and `src/lib/booking-slots.ts` the sample booking times
 
 `AGENTS.md` is written by Next.js for coding assistants and should stay in the repository.

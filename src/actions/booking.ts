@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { REGISTRATION_COOKIE, registrationCookieOptions } from "@/lib/booking-cookie";
 import { cleanRegistrationInput } from "@/lib/registration";
 
-/** Remembers the registration that was typed, then opens the booking page. */
+/** Where the booking section is on the home page. */
+const BOOKING_SECTION = "/#book";
+
+/** Remembers the registration that was typed, then shows the booking section. */
 export async function startBooking(formData: FormData) {
   const typed = formData.get("reg");
   const registration = cleanRegistrationInput(typeof typed === "string" ? typed : "");
@@ -16,12 +19,12 @@ export async function startBooking(formData: FormData) {
   } else {
     cookieStore.delete(REGISTRATION_COOKIE);
   }
-  redirect("/book");
+  redirect(BOOKING_SECTION);
 }
 
 /** Forgets the registration so a different one can be entered. */
 export async function changeRegistration() {
   const cookieStore = await cookies();
   cookieStore.delete(REGISTRATION_COOKIE);
-  redirect("/book");
+  redirect(BOOKING_SECTION);
 }

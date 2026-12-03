@@ -1,0 +1,215 @@
+/* ------------------------------------------------------------------
+   Guarantee: the one yellow section on the page.
+   ------------------------------------------------------------------ */
+@layer components {
+  .guarantee {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--plate);
+    color: var(--ink);
+  }
+  /* Faint stripes at the same 30 degree lean as the services tabs. */
+  .guarantee::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: repeating-linear-gradient(
+      120deg,
+      rgb(21 24 29 / 0.07) 0 1.75rem,
+      transparent 1.75rem 4.5rem
+    );
+    mask-image: linear-gradient(to right, transparent 15%, #000 90%);
+  }
+  .guarantee-body {
+    display: grid;
+    gap: 2rem;
+    padding-block: 3.5rem;
+  }
+  .guarantee-lead {
+    margin-top: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .guarantee-terms {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .guarantee-term {
+    padding: 1.375rem 1.5rem 1.5rem;
+    border-radius: 1rem;
+    background: var(--ink);
+    color: #fff;
+  }
+  .guarantee-length {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .guarantee-length .display {
+    font-size: clamp(3.5rem, 14vw, 5rem);
+    line-height: 0.9;
+    color: var(--plate);
+  }
+  .guarantee-covers {
+    margin-top: 0.625rem;
+    line-height: 1.4;
+    color: var(--steel);
+  }
+  .guarantee :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  @media (min-width: 30rem) {
+    .guarantee-terms {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 60rem) {
+    .guarantee-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 4rem;
+      padding-block: 5rem;
+    }
+    .guarantee-terms {
+      gap: 1rem;
+    }
+  }
+
+  /* ----------------------------------------------------------------
+     Do you have any questions?
+     ---------------------------------------------------------------- */
+  .questions {
+    background: var(--paper);
+  }
+  .questions-body {
+    display: grid;
+    gap: 2.5rem;
+    padding-block: 3.5rem 4rem;
+  }
+  .questions .section-lead {
+    color: var(--slate);
+  }
+  .questions-address {
+    display: grid;
+    gap: 0.125rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--ink);
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--slate);
+  }
+  .questions-address strong {
+    margin-bottom: 0.125rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .q-form {
+    display: grid;
+    gap: 1.125rem;
+    padding: 1.5rem 1.25rem 1.75rem;
+    border: 1px solid var(--paper-line);
+    border-radius: 1rem;
+    background: #fff;
+  }
+  .q-pair {
+    display: grid;
+    gap: 1.125rem;
+  }
+  .q-field {
+    min-width: 0;
+  }
+  .q-field label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .q-field input,
+  .q-field textarea {
+    display: block;
+    width: 100%;
+    padding: 0.6875rem 0.875rem;
+    border: 1.5px solid var(--paper-line);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .q-field textarea {
+    min-height: 8rem;
+    resize: vertical;
+  }
+  .q-field input:hover,
+  .q-field textarea:hover {
+    border-color: var(--steel-dim);
+  }
+  .q-field [aria-invalid="true"] {
+    border-color: var(--error);
+  }
+  .q-form :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .q-error {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--error);
+  }
+  .q-send {
+    height: 3.25rem;
+    padding-inline: 1.75rem;
+    border-radius: 0.625rem;
+    background: var(--ink);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .q-send:hover {
+    background: var(--ink-deep);
+  }
+  .q-send[aria-disabled="true"] {
+    opacity: 0.6;
+  }
+  .q-sample {
+    padding: 0.75rem 0.875rem;
+    border: 1.5px dashed var(--ink);
+    border-radius: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--slate);
+  }
+  .q-sample strong {
+    color: var(--ink);
+  }
+
+  @media (min-width: 40rem) {
+    .q-form {
+      padding: 2rem;
+    }
+    .q-pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .q-send {
+      justify-self: start;
+    }
+  }
+  @media (min-width: 60rem) {
+    .questions-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 4rem;
+      padding-block: 5.5rem 6rem;
+    }
+  }
+}

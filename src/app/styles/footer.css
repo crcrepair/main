@@ -1,0 +1,99 @@
+/* ------------------------------------------------------------------
+   Footer: company on the left, social media in the middle,
+   services on the right.
+   ------------------------------------------------------------------ */
+@layer components {
+  .site-footer {
+    border-top: 1px solid var(--ink-line);
+    background: var(--ink-deep);
+    color: var(--steel);
+  }
+  .footer-body {
+    display: grid;
+    gap: 2.5rem;
+    padding-block: 3rem 3.5rem;
+  }
+  .footer-logo {
+    display: block;
+    width: auto;
+    height: 4rem;
+  }
+  .footer-company address {
+    display: grid;
+    gap: 0.125rem;
+    margin-top: 1.5rem;
+    font-style: normal;
+    line-height: 1.5;
+  }
+  .footer-company strong {
+    margin-bottom: 0.125rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .footer-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--steel-dim);
+  }
+
+  /* App-style icons: the size and corner of an icon on a phone's home screen. */
+  .footer-social {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .footer-social a,
+  .footer-social span[role="img"] {
+    display: block;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 22.5%;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+  .footer-social a {
+    transition: translate 0.15s;
+  }
+  .footer-social a:hover {
+    translate: 0 -3px;
+  }
+  .footer-social svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .footer-services {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .footer-services a {
+    color: var(--steel);
+  }
+  .footer-services a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: var(--plate);
+    text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 30rem) {
+    .footer-services {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2rem;
+    }
+  }
+  @media (min-width: 56rem) {
+    .footer-body {
+      grid-template-columns: 1.3fr 1fr 1.2fr;
+      gap: 3rem;
+      padding-block: 4.5rem 5rem;
+    }
+    .footer-services {
+      grid-template-columns: 1fr;
+    }
+  }
+}

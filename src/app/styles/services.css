@@ -1,0 +1,410 @@
+/* ------------------------------------------------------------------
+   Services: a row of slanted tabs. Each tab is the heading of one
+   service and slides it open, left to right.
+
+   On a narrow screen the tabs stack and open downwards instead.
+   ------------------------------------------------------------------ */
+@layer components {
+  .services {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: 3.5rem 4rem;
+    background: var(--ink-deep);
+    color: #fff;
+  }
+  .services .section-lead {
+    color: var(--steel);
+  }
+
+  /* A large wheel behind the tabs, so their see-through greys have something to show. */
+  .services-backdrop {
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    right: -25rem;
+    width: 48rem;
+    max-width: none;
+    translate: 0 -40%;
+    opacity: 0.16;
+  }
+  .services-backdrop svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .svc {
+    margin-top: 2rem;
+    padding-inline: 1.25rem;
+  }
+  .svc-track {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  /* Each tab has its own half see-through grey. */
+  .svc-item:nth-child(8n + 1) { --svc-tone: rgb(120 127 138 / 0.5); }
+  .svc-item:nth-child(8n + 2) { --svc-tone: rgb(74 80 90 / 0.55); }
+  .svc-item:nth-child(8n + 3) { --svc-tone: rgb(150 157 168 / 0.45); }
+  .svc-item:nth-child(8n + 4) { --svc-tone: rgb(92 99 110 / 0.55); }
+  .svc-item:nth-child(8n + 5) { --svc-tone: rgb(134 141 152 / 0.5); }
+  .svc-item:nth-child(8n + 6) { --svc-tone: rgb(62 68 77 / 0.6); }
+  .svc-item:nth-child(8n + 7) { --svc-tone: rgb(164 170 180 / 0.42); }
+  .svc-item:nth-child(8n + 8) { --svc-tone: rgb(84 91 101 / 0.55); }
+
+  /* ---- The tab: stacked layout. A bar with its ends cut at 30 degrees. ---- */
+  .svc-tab {
+    --cut: 2rem; /* 3.5rem tall bar x tan(30deg) */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem calc(var(--cut) + 0.5rem) 0.5rem calc(var(--cut) + 0.75rem);
+    background: var(--svc-tone);
+    clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .svc-tab:hover {
+    background: color-mix(in srgb, var(--svc-tone), #fff 14%);
+  }
+  .svc-item[data-open="true"] .svc-tab {
+    background: color-mix(in srgb, var(--svc-tone), #fff 10%);
+  }
+  .services .svc-tab:focus-visible {
+    /* The slanted ends would clip an outline, so the ring is drawn inside. */
+    outline: none;
+    box-shadow: inset 0 0 0 3px #fff;
+  }
+  .svc-tab-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+    text-shadow: 0 1px 2px rgb(11 13 16 / 0.6);
+    text-transform: uppercase;
+  }
+  .svc-tab-number {
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--steel);
+  }
+  .svc-item[data-open="true"] .svc-tab-number {
+    color: var(--plate);
+  }
+
+  /* Plus when closed, minus when open. */
+  .svc-tab-sign {
+    position: relative;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  .svc-tab-sign::before,
+  .svc-tab-sign::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto 0;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: rotate 0.3s;
+  }
+  .svc-tab-sign::after {
+    rotate: 90deg;
+  }
+  .svc-item[data-open="true"] .svc-tab-sign::after {
+    rotate: 0deg;
+  }
+  .svc-item[data-open="true"] .svc-tab-sign {
+    color: var(--plate);
+  }
+
+  /* ---- The panel: stacked layout. Opens downwards. ---- */
+  .svc-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.4s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .svc-item[data-open="true"] .svc-panel {
+    grid-template-rows: 1fr;
+  }
+  .svc-panel-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .svc-photo {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+  .svc-photo img {
+    object-fit: cover;
+  }
+  .svc-copy {
+    padding: 1.25rem 0.25rem 1.5rem;
+  }
+  .svc-name {
+    font-size: 1.625rem;
+  }
+  .svc-text {
+    margin-top: 0.625rem;
+    max-width: 34rem;
+    line-height: 1.55;
+    color: var(--steel);
+  }
+  .svc-link {
+    display: inline-block;
+    margin-top: 0.875rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--plate);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  .svc-link:hover {
+    color: var(--plate);
+  }
+
+  @media (min-width: 40rem) {
+    .svc {
+      padding-inline: 2.5rem;
+    }
+    .svc-tab-label {
+      font-stretch: 110%;
+      font-size: 0.9375rem;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  /* Tablets: the photo and the words sit side by side under the tab. */
+  @media (min-width: 48rem) and (max-width: 71.9375rem) {
+    .svc-panel-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 2rem;
+    }
+    .svc-photo {
+      aspect-ratio: 3 / 2;
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  /* ---- Wide screens: the tabs stand side by side, leaning at 30 degrees. ----
+
+     The whole row is skewed, so every tab and the open panel between them
+     lean together. Anything that must stay upright (text, the photo) is
+     skewed back by the same amount. */
+  @media (min-width: 72rem) {
+    .services-backdrop {
+      opacity: 0.4;
+    }
+    .svc {
+      --svc-height: 22rem;
+      --svc-tab: 2.75rem;
+      --svc-pad: 1.5rem;
+      --svc-copy-height: 12rem;
+      /* How far the top of the row sits to the right of the bottom. */
+      --svc-lean: calc(var(--svc-height) * 0.57735); /* tan(30deg) */
+
+      max-width: 108rem;
+      margin-inline: auto;
+      margin-top: 2.5rem;
+      /* Room either side for the lean, so the slanted row ends inside the page. */
+      padding-inline: calc(var(--svc-lean) / 2 + 1.5rem);
+    }
+    .svc-track {
+      display: flex;
+      gap: 3px;
+      height: var(--svc-height);
+      transform: skewX(-30deg);
+    }
+
+    .svc-item {
+      display: flex;
+      flex: 0 0 var(--svc-tab);
+      min-width: 0;
+      transition: flex-grow 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    /* The open service takes the spare width. With none open, the tabs share it. */
+    .svc-item[data-open="true"],
+    .svc[data-any-open="false"] .svc-item {
+      flex-grow: 1;
+    }
+
+    .svc-heading {
+      display: flex;
+      flex: 1 0 var(--svc-tab);
+      min-width: 0;
+      transition: flex-grow 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    .svc-item[data-open="true"] .svc-heading {
+      flex-grow: 0;
+    }
+
+    .svc-tab {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      clip-path: none;
+    }
+    .svc-item[data-open="true"] .svc-tab {
+      box-shadow: inset 3px 0 0 var(--plate);
+    }
+    .services .svc-item[data-open="true"] .svc-tab:focus-visible {
+      box-shadow:
+        inset 3px 0 0 var(--plate),
+        inset 0 0 0 3px #fff;
+    }
+
+    /* The name runs up the tab from the bottom, along its slant. */
+    .svc-tab-label {
+      position: absolute;
+      left: 50%;
+      bottom: 1.5rem;
+      gap: 0.875rem;
+      transform-origin: 0 50%;
+      transform: skewX(30deg) rotate(-60deg);
+      font-stretch: 110%;
+      font-size: 0.875rem;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .svc-tab-sign {
+      position: absolute;
+      left: 50%;
+      top: 1.25rem;
+      transform: translateX(-50%) skewX(30deg);
+    }
+
+    .svc-panel {
+      position: relative;
+      display: block;
+      flex: 0 1 0px;
+      min-width: 0;
+      overflow: hidden;
+      background: rgb(11 13 16 / 0.6);
+      transition: flex-grow 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    .svc-item[data-open="true"] .svc-panel {
+      flex-grow: 1;
+    }
+    /* The words and photo fade in once the panel has opened enough to hold them. */
+    .svc-panel-inner {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .svc-item[data-open="true"] .svc-panel-inner {
+      opacity: 1;
+      transition: opacity 0.35s 0.3s;
+    }
+
+    /* The photo is skewed back upright and made wide enough to fill the leaning panel. */
+    .svc-photo {
+      position: absolute;
+      inset: 0 calc(var(--svc-lean) / -2);
+      aspect-ratio: auto;
+      margin: 0;
+      border-radius: 0;
+      transform: skewX(30deg);
+    }
+    /* Darkens the lower left of a photo so the words stay readable on top of it. */
+    .svc-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        75deg,
+        rgb(11 13 16 / 0.92) 20%,
+        rgb(11 13 16 / 0.55) 50%,
+        transparent 78%
+      );
+    }
+    .svc-photo .photo-placeholder {
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: var(--svc-pad) calc(var(--svc-pad) + 1.5rem);
+    }
+    .svc-photo .photo-placeholder-note {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* The words sit upright in the lower left of the panel. Their left edge
+       is set in by the lean across their own height, which keeps the top
+       corner clear of the slanted tab beside it. */
+    .svc-copy {
+      position: absolute;
+      left: calc(var(--svc-pad) + var(--svc-copy-height) * 0.57735);
+      right: var(--svc-pad);
+      bottom: var(--svc-pad);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      height: var(--svc-copy-height);
+      max-width: 33rem;
+      padding: 0;
+      transform-origin: 0 100%;
+      transform: skewX(30deg);
+    }
+    .svc-name {
+      font-size: 1.75rem;
+    }
+    .svc-text {
+      margin-top: 0.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+    .svc-link {
+      margin-top: 0.625rem;
+    }
+  }
+
+  @media (min-width: 82rem) {
+    .svc {
+      --svc-height: 25rem;
+      --svc-tab: 3.25rem;
+      --svc-pad: 1.75rem;
+      --svc-copy-height: 13rem;
+    }
+    .svc-tab-label {
+      font-size: 0.9375rem;
+    }
+    .svc-name {
+      font-size: 2rem;
+    }
+    .svc-text {
+      font-size: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .svc-item,
+    .svc-heading,
+    .svc-panel,
+    .svc-panel-inner,
+    .svc-item[data-open="true"] .svc-panel-inner,
+    .svc-tab-sign::after {
+      transition: none;
+    }
+  }
+}

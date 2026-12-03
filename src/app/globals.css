@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "./styles/header.css";
+@import "./styles/booking.css";
+@import "./styles/services.css";
+@import "./styles/sections.css";
+@import "./styles/work.css";
+@import "./styles/footer.css";
 
 /* ------------------------------------------------------------------
    Design tokens: graphite black and number-plate yellow.
@@ -15,6 +21,25 @@
   --plate: #ffd21f; /* number-plate yellow */
   --ok: #14653f; /* confirmation green */
   --ok-bg: #e6f5ec; /* its pale background */
+  --error: #a3271d; /* form errors on white */
+  --header-height: 4.5rem;
+}
+
+html {
+  /* Leaves room for the header, which stays at the top, when a menu link jumps to a section. */
+  scroll-padding-top: calc(var(--header-height) + 1px);
+}
+
+/* Menu targets that are part of a section, not a whole one, get some air above them. */
+#how-it-works,
+#trade {
+  scroll-margin-top: 2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @theme inline {
@@ -70,75 +95,13 @@ body {
     top: 1rem;
   }
 
-  /* ---------------- Header ---------------- */
-  .site-header {
-    position: absolute;
-    inset: 0 0 auto 0;
-    z-index: 10;
-    color: #fff;
-  }
-  .site-header-row {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    height: 5rem;
-  }
-  .wordmark {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    max-width: 11rem;
-    font-stretch: 110%;
-    font-weight: 700;
-    font-size: 1rem;
-    line-height: 1.12;
-    letter-spacing: -0.01em;
-  }
-  .wordmark svg {
-    flex: none;
-    width: 1.875rem;
-    height: 1.875rem;
-  }
-  .site-nav {
-    display: none;
-    margin-left: auto;
-    gap: 2rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--steel);
-  }
-  .site-nav a:hover {
-    color: #fff;
-  }
-  .btn-outline {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    height: 2.75rem;
-    padding-inline: 1.125rem;
-    border: 1.5px solid rgb(198 202 209 / 0.45);
-    border-radius: 0.5rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transition:
-      border-color 0.15s,
-      color 0.15s;
-  }
-  .btn-outline:hover {
-    border-color: var(--plate);
-    color: var(--plate);
-  }
-
   /* ---------------- Hero ---------------- */
-  .hero,
-  .page-dark {
+  .hero {
     position: relative;
     isolation: isolate;
     overflow: hidden;
     background: var(--ink);
     color: #fff;
-    padding-top: 5rem; /* clears the header */
   }
   .hero-body {
     padding-block: 2.5rem 0;
@@ -233,305 +196,63 @@ body {
     color: var(--plate);
   }
 
+  /* Dark parts of the page get a white focus ring. */
   .site-header :focus-visible,
   .hero :focus-visible,
-  .page-dark :focus-visible {
+  .book-intro :focus-visible,
+  .services :focus-visible,
+  .work :focus-visible,
+  .site-footer :focus-visible {
     outline: 3px solid #fff;
     outline-offset: 3px;
   }
 
-  /* ---------------- Booking page ---------------- */
-  .book-body {
-    padding-block: 2.5rem 5rem;
+  /* Headings and opening lines shared by the sections of the home page. */
+  .section-title {
+    font-size: clamp(2rem, 7vw, 3.25rem);
   }
-  .book-title {
-    font-size: clamp(2.25rem, 8vw, 3.5rem);
-  }
-  .book-status {
-    margin-top: 2.25rem;
-    font-size: 1.125rem;
-    color: var(--steel);
-  }
-  /* ---------------- Booking form ----------------
-     A white card on the dark page: the choices on the left,
-     the price in a dark panel on the right. */
-  .booking {
-    display: grid;
-    margin-top: 2.25rem;
-    overflow: hidden;
-    border: 1px solid var(--ink-line);
-    border-radius: 1rem;
-    background: #fff;
-    color: var(--ink);
-  }
-  .bk-form {
-    min-width: 0;
-    padding: 1.5rem 1.25rem 1.75rem;
-  }
-  .bk-field {
-    min-width: 0;
-    margin-top: 1.5rem;
-  }
-  .bk-field:first-child {
-    margin-top: 0;
-  }
-  .bk-label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--slate);
+  .section-lead {
+    margin-top: 0.875rem;
+    max-width: 34rem;
+    font-size: 1.0625rem;
+    line-height: 1.55;
   }
 
-  /* Registration row: the plate, what was found, and a way to change it. */
-  .bk-reg {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem 0.75rem;
-  }
-  .bk-plate {
-    height: 3rem;
-    padding-inline: 1rem;
-    border-radius: 0.5rem;
-    box-shadow:
-      inset 0 0 0 3px var(--plate),
-      inset 0 0 0 4.5px var(--ink);
-    font-size: 1.5rem;
-  }
-  .bk-found {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    background: var(--ok-bg);
-    color: var(--ok);
-    font-size: 0.9375rem;
-    font-weight: 700;
-  }
-  .bk-found svg {
-    width: 1rem;
-    height: 1rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .bk-change {
-    padding: 0.5rem 0.25rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-  }
-  .bk-details {
-    margin-top: 0.625rem;
-    font-size: 0.9375rem;
-    color: var(--slate);
-  }
-
-  /* Choices drawn as buttons: a hidden radio with a visible label. */
-  .bk-choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .bk-times {
-    margin-top: 0.5rem;
-  }
-  .bk-choice {
-    position: relative;
-    cursor: pointer;
-  }
-  .bk-choice input {
+  /* Holds the place of a photo that has not been added yet. */
+  .photo-placeholder {
     position: absolute;
     inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .bk-choice span {
-    display: block;
-    min-width: 3.25rem;
-    padding: 0.5625rem 0.75rem;
-    border: 1.5px solid var(--paper-line);
-    border-radius: 0.5rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .bk-choice:hover span {
-    border-color: var(--ink);
-  }
-  .bk-choice input:checked + span {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--plate);
-  }
-  .bk-choice input:focus-visible + span {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  .bk-select {
-    width: 100%;
-    max-width: 26rem;
-    height: 2.875rem;
-    padding-inline: 0.75rem;
-    border: 1.5px solid var(--paper-line);
-    border-radius: 0.5rem;
-    background: #fff;
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-
-  .bk-checks {
-    display: grid;
-    gap: 0.625rem 1.5rem;
-    max-width: 30rem;
-  }
-  .bk-check {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
-    font-size: 0.9375rem;
-    cursor: pointer;
+    justify-content: center;
+    background:
+      repeating-linear-gradient(
+        120deg,
+        rgb(255 255 255 / 0.045) 0 2px,
+        transparent 2px 22px
+      ),
+      linear-gradient(160deg, #2a3038, #14171c);
   }
-  .bk-check input {
-    flex: none;
+  .photo-placeholder-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px dashed rgb(198 202 209 / 0.45);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--steel);
+  }
+  .photo-placeholder-note svg {
     width: 1.125rem;
     height: 1.125rem;
-    accent-color: var(--ink);
-  }
-  .bk-check-price {
-    margin-left: auto;
-    font-weight: 600;
-    color: var(--slate);
-  }
-  .bk-note {
-    margin-top: 0.75rem;
-    max-width: 30rem;
-    font-size: 0.9375rem;
-  }
-  .bk-note textarea {
-    display: block;
-    width: 100%;
-    margin-top: 0.375rem;
-    padding: 0.5rem 0.75rem;
-    border: 1.5px solid var(--paper-line);
-    border-radius: 0.5rem;
-  }
-
-  .booking .bk-form :focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  /* The price panel. */
-  .bk-summary {
-    display: flex;
-    flex-direction: column;
-    padding: 1.5rem 1.25rem;
-    background: var(--ink-deep);
-    color: #fff;
-  }
-  .bk-summary .bk-label {
-    color: var(--steel-dim);
-  }
-  .bk-car {
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-  .bk-car span {
-    white-space: nowrap;
-    color: var(--steel);
-  }
-  .bk-when {
-    margin-top: 0.125rem;
-    font-size: 0.9375rem;
-    color: var(--steel);
-  }
-  .bk-lines {
-    margin-top: 1rem;
-    font-size: 0.9375rem;
-  }
-  .bk-lines > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 0.625rem;
-    border-top: 1px solid var(--ink-line);
-  }
-  .bk-lines dt {
-    color: var(--steel);
-  }
-  .bk-lines dt small {
-    display: block;
-    font-size: 0.8125rem;
-    color: var(--steel-dim);
-  }
-  .bk-lines dd {
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .bk-empty {
-    margin-top: 1rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--ink-line);
-    font-size: 0.9375rem;
-    color: var(--steel);
-  }
-  .bk-total {
-    margin-top: auto;
-    padding-top: 1.25rem;
-  }
-  .bk-total .bk-label {
-    margin-bottom: 0.125rem;
-  }
-  .bk-amount {
-    font-size: 2.25rem;
-    color: var(--plate);
-  }
-  .bk-small {
-    margin-top: 0.5rem;
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    color: var(--steel-dim);
-  }
-  .bk-book {
-    width: 100%;
-    height: 3.25rem;
-    margin-top: 1rem;
-    border-radius: 0.625rem;
-    background: var(--plate);
-    color: var(--ink);
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .bk-book[aria-disabled="true"] {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .bk-booked {
-    margin-top: 1rem;
-    padding: 0.75rem 0.875rem;
-    border: 1.5px dashed var(--plate);
-    border-radius: 0.625rem;
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    color: var(--steel);
-  }
-  .bk-booked strong {
-    color: var(--plate);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
   }
 
   /* Wheel: a cropped band under the copy on small screens,
@@ -581,21 +302,8 @@ body {
     .shell {
       padding-inline: 2.5rem;
     }
-    .wordmark {
-      max-width: none;
-      font-size: 1.0625rem;
-    }
     .btn-solid {
       flex: 0 0 auto;
-    }
-    .bk-form {
-      padding: 2rem 2rem 2.25rem;
-    }
-    .bk-summary {
-      padding: 2rem 1.75rem;
-    }
-    .bk-checks {
-      grid-template-columns: 1fr 1fr;
     }
   }
 
@@ -607,20 +315,8 @@ body {
   }
 
   @media (min-width: 64rem) {
-    .site-nav {
-      display: flex;
-    }
-    .btn-outline {
-      margin-left: 0;
-    }
     .hero-body {
       padding-block: 5.5rem 7.5rem;
-    }
-    .book-body {
-      padding-block: 4.5rem 7rem;
-    }
-    .booking {
-      grid-template-columns: minmax(0, 1fr) 21rem;
     }
     .hero-wheel {
       position: absolute;

@@ -14,26 +14,29 @@ import {
 } from "@/lib/pricing";
 
 type BookingFormProps = {
+  /** The car found from the registration, or null until one has been confirmed. */
   car: {
     /** The registration as written on the plate, for example "AB12 CDE". */
     registration: string;
     make: string;
     model?: string;
-  };
+  } | null;
   /** The days a customer can choose from. */
   days: BookingDay[];
-  /** The registration block, rendered on the server and shown at the top of the form. */
-  children: React.ReactNode;
 };
 
 /**
  * The booking form: wheel size, service, number of wheels, additions, date
- * and time, with the price worked out as the customer chooses.
+ * and time.
+ *
+ * The price depends on the make of the car, so no price is shown anywhere
+ * until the registration has been confirmed. The choices can still be made
+ * first; they are kept when the car arrives.
  *
  * The options and prices are samples (see lib/pricing.ts and lib/booking-slots.ts),
  * and pressing Book does not save anything yet.
  */
-export function BookingForm({ car, days, children }: BookingFormProps) {
+export function BookingForm({ car, days }: BookingFormProps) {
   const [size, setSize] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<ServiceId | "">("");
   const [wheels, setWheels] = useState<number>(4);
@@ -63,10 +66,12 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
     );
   }
 
-  const quote = serviceId ? priceBooking({ make: car.make, serviceId, wheels, additionIds }) : null;
+  const quote =
+    car && serviceId ? priceBooking({ make: car.make, serviceId, wheels, additionIds }) : null;
   const chosenDay = days.find((candidate) => candidate.date === day);
 
   const missing = [
+    !car && "registration",
     !size && "wheel size",
     !serviceId && "service",
     !day && "date",
@@ -76,8 +81,6 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
   return (
     <div className="booking">
       <div className="bk-form">
-        {children}
-
         <fieldset className="bk-field">
           <legend className="bk-label">Wheel size</legend>
           <div className="bk-choices">
@@ -142,7 +145,7 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
                   onChange={() => toggleAddition(addition.id)}
                 />
                 <span>{addition.label}</span>
-                <span className="bk-check-price">+{formatPrice(addition.price)}</span>
+                {car && <span className="bk-check-price">+{formatPrice(addition.price)}</span>}
               </label>
             ))}
             <label className="bk-check">
@@ -171,6 +174,7 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
         <fieldset className="bk-field">
           <legend className="bk-label">Date and time</legend>
           <div className="bk-choices">
+            {days.length === 0 && <p className="bk-waiting">Finding the next dates</p>}
             {days.map((option) => (
               <label key={option.date} className="bk-choice bk-choice-wide">
                 <input
@@ -202,8 +206,14 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
       <aside className="bk-summary" aria-label="Your booking">
         <p className="bk-label">Your booking</p>
         <p className="bk-car">
-          {car.make}
-          {car.model ? ` ${car.model}` : ""} <span>{car.registration}</span>
+          {car ? (
+            <>
+              {car.make}
+              {car.model ? ` ${car.model}` : ""} <span>{car.registration}</span>
+            </>
+          ) : (
+            "Car not found yet"
+          )}
         </p>
         <p className="bk-when">
           {chosenDay && time
@@ -241,7 +251,11 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
             </div>
           </dl>
         ) : (
-          <p className="bk-empty">Choose a service to see your price.</p>
+          <p className="bk-empty">
+            {car
+              ? "Choose a service to see your price."
+              : "Enter your registration to see your price."}
+          </p>
         )}
 
         <div className="bk-total">
@@ -273,7 +287,7 @@ export function BookingForm({ car, days, children }: BookingFormProps) {
                 Book
               </button>
               {missing.length > 0 && (
-                <p className="bk-small">Still to choose: {missing.join(", ")}.</p>
+                <p className="bk-small">Still needed: {missing.join(", ")}.</p>
               )}
             </>
           )}

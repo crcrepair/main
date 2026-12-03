@@ -1,16 +1,28 @@
 /**
- * Site-wide details shown in the header, page titles and metadata.
+ * Site-wide details: the business, the menu and the social media pages.
  */
 export const site = {
-  // Placeholder: replace with the real business name once confirmed.
-  name: "Alloy Wheel Refurbishment",
+  name: "LVE Exclusive Wheels",
+  company: "LVE Exclusive Wheels Ltd",
   description:
-    "Alloy wheel refurbishment with the price up front. Enter your registration, choose your wheel size and finish, and book a time online.",
-  // In-page links. Each one points at a home page section.
+    "Alloy wheel refurbishment in Broxbourne with the price up front. Enter your registration, choose what your wheels need and book a time online.",
+  address: ["Unit 3 Bridgeworks", "Nazeing New Road", "Broxbourne", "EN10 6SG"],
+
+  // The menu. Each link points at a section of the home page.
   nav: [
+    { label: "About us", href: "/#about" },
     { label: "Services", href: "/#services" },
     { label: "How it works", href: "/#how-it-works" },
     { label: "Trade and dealers", href: "/#trade" },
     { label: "Contact", href: "/#contact" },
   ],
+  bookHref: "/#book",
+
+  // Full addresses of the social media pages, for example "https://www.instagram.com/yourname".
+  // An icon only becomes a link once its address is filled in.
+  social: {
+    facebook: "",
+    instagram: "",
+    tiktok: "",
+  },
 } as const;

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { startBooking } from "@/app/(site)/book/actions";
+import { startBooking } from "@/actions/booking";
 import { SubmitButton } from "@/components/submit-button";
 
 type RegFormProps = {
@@ -9,6 +9,8 @@ type RegFormProps = {
   defaultValue?: string;
   /** What went wrong with the last registration, if anything. */
   error?: string;
+  /** Text on the button. */
+  submitLabel?: string;
 };
 
 /**
@@ -19,6 +21,7 @@ export function RegForm({
   label = "Start with your registration",
   defaultValue,
   error,
+  submitLabel = "Get my price",
 }: RegFormProps) {
   // Next.js keeps the previous page in the document, hidden, after a navigation,
   // so two of these forms can exist at once. Generated ids keep each label,
@@ -50,8 +53,9 @@ export function RegForm({
           aria-describedby={messageId}
           className="plate plate-input"
         />
-        <SubmitButton className="btn-solid" pendingLabel="Checking">
-          Get my price
+        {/* The car, or what went wrong, is shown in the booking section. */}
+        <SubmitButton className="btn-solid" pendingLabel="Checking" thenShow="book">
+          {submitLabel}
         </SubmitButton>
       </div>
       {error ? (

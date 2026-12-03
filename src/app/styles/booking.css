@@ -1,0 +1,391 @@
+/* ------------------------------------------------------------------
+   Book online: the registration on the left, the booking form on the right.
+   ------------------------------------------------------------------ */
+@layer components {
+  .book {
+    background: var(--ink);
+    color: #fff;
+  }
+  .book-grid {
+    display: grid;
+    gap: 2.5rem;
+    padding-block: 3.5rem 4rem;
+  }
+  .book-intro {
+    min-width: 0;
+  }
+  .book-title {
+    font-size: clamp(2.75rem, 12vw, 4.75rem);
+  }
+  .book-lead {
+    margin-top: 1.125rem;
+    max-width: 30rem;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    color: var(--steel);
+  }
+
+  /* The car that was found, with a way to change it. */
+  .book-car {
+    margin-top: 2.25rem;
+  }
+  .bk-reg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 0.75rem;
+  }
+  .bk-plate {
+    height: 3.5rem;
+    padding-inline: 1.125rem;
+    border-radius: 0.5rem;
+    box-shadow:
+      inset 0 0 0 3px var(--plate),
+      inset 0 0 0 4.5px var(--ink);
+    font-size: 1.875rem;
+  }
+  .bk-found {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .bk-found svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bk-change {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .bk-details {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--steel);
+  }
+
+  /* How it works: three numbered steps under the registration. */
+  .book-steps {
+    margin-top: 2.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--ink-line);
+  }
+  .book-steps-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--steel-dim);
+  }
+  .book-steps ol {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+    counter-reset: step;
+  }
+  .book-steps li {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    column-gap: 0.875rem;
+    counter-increment: step;
+  }
+  .book-steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--plate);
+    color: var(--ink);
+    font-stretch: 114%;
+    font-weight: 800;
+  }
+  .book-steps strong {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .book-steps span {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--steel-dim);
+  }
+
+  /* ---------------- Booking form ----------------
+     A white card: the choices on top, the price in a dark panel underneath. */
+  .booking {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #fff;
+    color: var(--ink);
+  }
+  .bk-form {
+    min-width: 0;
+    padding: 1.5rem 1.25rem 1.75rem;
+  }
+  .bk-field {
+    min-width: 0;
+    margin-top: 1.5rem;
+  }
+  .bk-field:first-child {
+    margin-top: 0;
+  }
+  .bk-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+
+  /* Choices drawn as buttons: a hidden radio with a visible label. */
+  .bk-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .bk-times {
+    margin-top: 0.5rem;
+  }
+  .bk-choice {
+    position: relative;
+    cursor: pointer;
+  }
+  .bk-choice input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .bk-choice span {
+    display: block;
+    min-width: 3.25rem;
+    padding: 0.5625rem 0.75rem;
+    border: 1.5px solid var(--paper-line);
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .bk-choice:hover span {
+    border-color: var(--ink);
+  }
+  .bk-choice input:checked + span {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--plate);
+  }
+  .bk-choice input:focus-visible + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .bk-waiting {
+    padding-block: 0.625rem;
+    font-size: 0.9375rem;
+    color: var(--slate);
+  }
+
+  .bk-select {
+    width: 100%;
+    height: 2.875rem;
+    padding-inline: 0.75rem;
+    border: 1.5px solid var(--paper-line);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .bk-checks {
+    display: grid;
+    gap: 0.625rem 1.5rem;
+  }
+  .bk-check {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .bk-check input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ink);
+  }
+  .bk-check-price {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--slate);
+  }
+  .bk-note {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .bk-note textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    border: 1.5px solid var(--paper-line);
+    border-radius: 0.5rem;
+  }
+
+  .booking .bk-form :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .booking .bk-summary :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+
+  /* The price panel. */
+  .bk-summary {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1.25rem;
+    background: var(--ink-deep);
+    color: #fff;
+  }
+  .bk-summary .bk-label {
+    color: var(--steel-dim);
+  }
+  .bk-car {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .bk-car span {
+    white-space: nowrap;
+    color: var(--steel);
+  }
+  .bk-when {
+    margin-top: 0.125rem;
+    font-size: 0.9375rem;
+    color: var(--steel);
+  }
+  .bk-lines {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+  }
+  .bk-lines > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--ink-line);
+  }
+  .bk-lines dt {
+    color: var(--steel);
+  }
+  .bk-lines dt small {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--steel-dim);
+  }
+  .bk-lines dd {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bk-empty {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ink-line);
+    font-size: 0.9375rem;
+    color: var(--steel);
+  }
+  .bk-total {
+    padding-top: 1.25rem;
+  }
+  .bk-total .bk-label {
+    margin-bottom: 0.125rem;
+  }
+  .bk-amount {
+    font-size: 2.25rem;
+    color: var(--plate);
+  }
+  .bk-small {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--steel-dim);
+  }
+  .bk-book {
+    width: 100%;
+    height: 3.25rem;
+    margin-top: 1rem;
+    border-radius: 0.625rem;
+    background: var(--plate);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .bk-book[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .bk-booked {
+    margin-top: 1rem;
+    padding: 0.75rem 0.875rem;
+    border: 1.5px dashed var(--plate);
+    border-radius: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--steel);
+  }
+  .bk-booked strong {
+    color: var(--plate);
+  }
+
+  @media (min-width: 40rem) {
+    .bk-form {
+      padding: 2rem 2rem 2.25rem;
+    }
+    .bk-summary {
+      padding: 1.75rem 2rem 2rem;
+    }
+    .bk-checks {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  /* Wide screens: two equal halves. The left half stays in view while the
+     taller form scrolls past. */
+  @media (min-width: 64rem) {
+    .book-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 4rem;
+      padding-block: 6rem 6.5rem;
+    }
+  }
+  @media (min-width: 64rem) and (min-height: 50rem) {
+    .book-intro {
+      position: sticky;
+      top: calc(var(--header-height) + 2rem);
+    }
+  }
+}

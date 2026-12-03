@@ -15,7 +15,7 @@ const archivo = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: `${site.name} | Price up front, booked online`,
+    default: `${site.name} | Alloy wheel refurbishment, price up front`,
     template: `%s | ${site.name}`,
   },
   description: site.description,
